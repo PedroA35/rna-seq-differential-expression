@@ -1,0 +1,9 @@
+sample_id,run_accession,geo_accession,patient_id,condition,age,tissue,layout
+Patient1_Normal,SRR11357867,GSM4423295,Patient1,Normal,73,Adjacent_Lung,PAIRED
+Patient1_Tumor,SRR10440857,GSM4159498,Patient1,Tumor,73,Lung_Adenocarcinoma,PAIRED
+Patient2_Normal,SRR11357868,GSM4423296,Patient2,Normal,55,Adjacent_Lung,PAIRED
+Patient2_Tumor,SRR10440859,GSM4159499,Patient2,Tumor,55,Lung_Adenocarcinoma,PAIRED
+Patient3_Normal,SRR11357869,GSM4423297,Patient3,Normal,56,Adjacent_Lung,PAIRED
+Patient3_Tumor,SRR10440860,GSM4159500,Patient3,Tumor,56,Lung_Adenocarcinoma,PAIRED
+Patient4_Normal,SRR11357870,GSM4423298,Patient4,Normal,57,Adjacent_Lung,PAIRED
+Patient4_Tumor,SRR10440861,GSM4159501,Patient4,Tumor,57,Lung_Adenocarcinoma,PAIRED

@@ -33,11 +33,9 @@ A reproducible, end-to-end bioinformatics portfolio project investigating transc
 │   └── 04_de_analysis/      # DESeq2 statistical results, normalized counts, and gene lists
 ├── figures/                 # High-resolution figures (PCA, Volcano plots, Heatmaps)
 ├── scripts/
-│   ├── 00_download_data.sh  # SRA data download and metadata retrieval
-│   ├── 01_run_qc.sh         # Quality control (FastQC) and adapter/quality trimming (fastp)
-│   ├── 02_run_nfcore.sh     # Nextflow pipeline orchestration
-│   ├── 03_qc_and_deseq2.R   # Exploratory data analysis (PCA, clustering) and differential expression
-│   └── 04_enrichment.R      # Functional enrichment analysis (GO/KEGG/GSEA via clusterProfiler)
+│   ├── galaxy/              # Remote Galaxy orchestration via BioBlend API (.py + utils.py)
+│   ├── local_cli/           # Reference bash/Nextflow scripts for local/HPC execution (.sh)
+│   └── r_analysis/          # Exploratory QC, DESeq2 modeling, and enrichment (.R)
 └── reports/
     └── report.qmd           # Complete analytical report in Quarto/R Markdown
 ```
