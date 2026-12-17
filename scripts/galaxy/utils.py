@@ -29,9 +29,9 @@ def get_galaxy_client() -> GalaxyInstance:
 
 
 def set_scratch_storage(gi: GalaxyInstance, history_id: str) -> None:
-    """Set the history's preferred storage to 'scratch' if available on the server."""
+    """Set the history's preferred storage to scratch/30-day storage if available."""
     try:
-        resp = gi.make_get_request(f"{gi.url}/api/object_stores")
+        resp = gi.make_get_request(f"{gi.url}/api/object_stores?selectable=true")
         stores = resp.json() if hasattr(resp, "json") else resp
         scratch_id = None
         if isinstance(stores, list):
@@ -41,18 +41,19 @@ def set_scratch_storage(gi: GalaxyInstance, history_id: str) -> None:
                 sid = s.get("object_store_id") or s.get("id") or ""
                 sname = s.get("name") or ""
                 sdesc = s.get("description") or ""
-                if any("scratch" in txt.lower() for txt in (sid, sname, sdesc)):
+                if any(kw in txt.lower() for txt in (sid, sname, sdesc) for kw in ("scratch", "30-day")):
                     scratch_id = sid
                     break
         if not scratch_id:
-            scratch_id = "scratch"
+            print("Note: No scratch/30-day object store available on this Galaxy server; keeping default.")
+            return
         updated = gi.histories.update_history(
             history_id, preferred_object_store_id=scratch_id
         )
         confirmed = updated.get("preferred_object_store_id", scratch_id)
         print(f"Configured history storage to '{confirmed}'.")
     except Exception as exc:
-        print(f"Warning: Could not set 'scratch' storage automatically ({exc}).")
+        print(f"Warning: Could not set scratch storage automatically ({exc}).")
 
 
 def reset_history(gi: GalaxyInstance, name: str = HISTORY_NAME) -> None:
