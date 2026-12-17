@@ -56,6 +56,7 @@ A reproducible, end-to-end bioinformatics portfolio project investigating transc
 │   └── 05_enrichment/       # GO BP and KEGG (ORA & GSEA) result tables
 └── scripts/
     ├── run_analysis.R       # Single-command runner for all R analyses and plots
+    ├── run_galaxy_pipeline.py # Single-command runner for full Galaxy preprocessing
     ├── galaxy/              # BioBlend API automation scripts for cloud preprocessing (Galaxy)
     ├── local_cli/           # Reference bash/Nextflow scripts for local/HPC execution
     └── r_analysis/          # Modular R scripts (QC/DESeq2, enrichment, visualizations)
@@ -79,15 +80,11 @@ quarto render reports/report.qmd
 *(Or open `reports/report.qmd` in RStudio and click **Render**.)*
 
 ### Upstream Cloud Preprocessing (FASTQ → Count Matrix via Galaxy API)
-Raw FASTQ trimming (`fastp`) and `hg38` alignment (`RNA STAR` + `featureCounts`) were automated via `usegalaxy.org` using `bioblend` (`pip install bioblend`):
+Raw FASTQ trimming (`fastp`) and `hg38` alignment (`RNA STAR` + `featureCounts`) can be reproduced end-to-end with **one command** via `usegalaxy.org` (`pip install bioblend`):
 ```bash
 export GALAXY_API_KEY="your_galaxy_api_key"
-python scripts/galaxy/00_galaxy_import.py --reset-history --patients Patient1 Patient2
-python scripts/galaxy/01_galaxy_qc.py
-python scripts/galaxy/01_galaxy_fastp.py
-python scripts/galaxy/02_galaxy_align_quant.py --batch batch1
+python scripts/run_galaxy_pipeline.py
 ```
-*(Repeat for `--patients Patient3 Patient4 --batch batch2`, then merge into `results/03_quant/counts_matrix.tsv`.)*
 
 ---
 
