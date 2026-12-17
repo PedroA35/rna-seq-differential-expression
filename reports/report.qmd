@@ -108,9 +108,39 @@ Both threshold-based ORA and threshold-free GSEA converge on two opposing biolog
 
 ---
 
-## 5. Limitations & Critical Considerations
+## 5. Biological Validation & Literature Comparison
+
+To evaluate biological plausibility, our findings ($n = 4$ pairs from `GSE140343`) were benchmarked against the original cohort study (**Xu et al., *Cell* 2020**) and the landmark **TCGA-LUAD** profiling study (**Collisson et al., *Nature* 2014**):
+
+| Feature / Gene | Observed Result | Literature Consensus | Interpretation |
+| :--- | :---: | :--- | :--- |
+| `MKI67`, `TOP2A`, `PLK1`, `TPX2`, `CENPF` | Up (`log2FC` +3.7 to +4.6) | Up in LUAD proliferation signatures | Matches hyperactive mitotic cell cycle & replication stress |
+| `MMP13`, `COL11A1`, `SPP1` | Up (`log2FC` +7.0 to +10.6) | Up in invasive LUAD stroma/ECM | Matches extracellular matrix remodeling and invasion |
+| `SFTPC`, `SFTPA1` | Down (`log2FC` -10.7, -1.7) | Lost in tumor vs. Type II pneumocytes | Confirms loss of differentiated alveolar surfactant program |
+| `TCF21`, `CLEC3B`, `FHL1` | Down (`log2FC` -4.9 to -6.1) | Frequently silenced/down in LUAD | Matches loss of lung tumor-suppressor and vascular markers |
+| `NKX2-1` (TTF-1) | Unchanged (`log2FC` -0.20, `padj` = 0.74) | Retained lineage marker in LUAD | Distinguishes LUAD lineage from squamous (LUSC) loss |
+| `FRMD5`, `REEP6`, `MAMDC2` | Strong DE (`padj < 1e-24`) | Emerging / less characterized in LUAD | Candidate hypotheses for survival & functional follow-up |
+
+### What Matches vs. Nuances
+- **Strong concordance:** Proliferation, DNA repair (*Homologous recombination*, *DNA replication*), ECM remodeling, and loss of alveolar surfactant (`SFTPC`) match established LUAD hallmarks.
+- **Lineage specificity (`NKX2-1`):** `NKX2-1` did *not* change significantly, which is biologically expected: unlike LUSC, LUAD typically preserves `NKX2-1` (TTF-1) lineage expression even as terminal surfactant genes like `SFTPC` drop.
+- **Composition vs. regulation:** Apparent suppression of vascular/smooth-muscle pathways (`DES`, `Vascular smooth muscle contraction`) largely reflects replacement of normal capillary-rich alveolar parenchyma by dense epithelial tumor cells in bulk tissue.
+- **Hypotheses for future testing:** Strongly dysregulated but less-studied genes such as `FRMD5` (`+6.78`), `REEP6` (`+3.35`), and `MAMDC2` (`-4.75`) represent testable candidates for independent validation (e.g., survival stratification in the full TCGA-LUAD cohort or immunohistochemistry).
+
+---
+
+## 6. Limitations & Critical Considerations
 
 1. **Sample Size ($n = 4$ pairs):** Although paired modeling controls for inter-patient baseline differences, 4 donors do not capture the full mutational and molecular diversity of LUAD (e.g., *EGFR* vs. *KRAS* vs. *ALK* subtypes).
 2. **Bulk RNA-seq Cell-Type Mixing:** Bulk counts average gene expression across tumor cells, fibroblasts, endothelial cells, and immune infiltrates. Apparent down-regulation of vascular/muscle genes partly reflects **changes in tissue composition** rather than transcriptional repression within a single cell type.
 3. **Pathway Redundancy & Spurious Labels:** GO terms share overlapping gene sets (e.g., multiple mitotic terms), and KEGG disease labels (such as *Dilated cardiomyopathy*) appear because vascular smooth muscle genes overlap with cardiac muscle gene sets.
 4. **Hypothesis Generation:** Observed expression changes require orthogonal validation (e.g., larger cohorts like TCGA-LUAD, protein-level IHC, or functional assays) before inferring causal roles.
+
+---
+
+## 7. Open-Access References
+
+1. **Cancer Genome Atlas Research Network (2014).** *Comprehensive molecular profiling of lung adenocarcinoma.* Nature, 511(7511), 543–550. DOI: [10.1038/nature13385](https://doi.org/10.1038/nature13385) | PMCID: [PMC4231481](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4231481/)
+2. **Xu, J.-Y., Zhang, C., Wang, X., et al. (2020).** *Integrative Proteomic Characterization of Human Lung Adenocarcinoma.* Cell, 182(1), 245–261.e17. DOI: [10.1016/j.cell.2020.05.043](https://doi.org/10.1016/j.cell.2020.05.043) | PMID: [32649877](https://pubmed.ncbi.nlm.nih.gov/32649877/)
+3. **Love, M. I., Huber, W., & Anders, S. (2014).** *Moderated estimation of fold change and dispersion for RNA-seq data with DESeq2.* Genome Biology, 15(12), 550. DOI: [10.1186/s13059-014-0550-8](https://doi.org/10.1186/s13059-014-0550-8) | PMCID: [PMC4302049](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4302049/)
+4. **Wu, T., Hu, E., Xu, S., et al. (2021).** *clusterProfiler 4.0: A universal enrichment tool for interpreting omics data.* The Innovation, 2(3), 100141. DOI: [10.1016/j.xinn.2021.100141](https://doi.org/10.1016/j.xinn.2021.100141) | PMCID: [PMC8454663](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC8454663/)

@@ -1,17 +1,39 @@
 # Differential Expression Analysis of RNA-seq Data in Lung Adenocarcinoma (LUAD)
 
-A reproducible, end-to-end bioinformatics portfolio project investigating transcriptional alterations between lung adenocarcinoma (LUAD) and adjacent normal lung tissue using public bulk RNA-seq data.
+A reproducible, end-to-end bioinformatics portfolio project investigating transcriptional alterations between **lung adenocarcinoma (LUAD)** and **paired adjacent normal lung tissue** using public bulk RNA-seq data (**GSE140343** / `SRP229747`).
 
 ## Biological Question
+> *What are the key transcriptional changes and molecular pathways that drive the transition from normal lung epithelium to adenocarcinoma, and to what extent do they recapitulate established hallmarks of epithelial tumorigenesis?*
 
-> *What are the key transcriptional changes that drive the transition from normal lung epithelium to adenocarcinoma, and which essential cellular processes (e.g., loss of pneumocyte differentiation markers vs. cell cycle hyperactivation and extracellular matrix remodeling) dominate this oncogenic shift?*
+*(Note: Bulk RNA-seq measures transcript abundance and generates biological hypotheses; it does not by itself establish causal driver mutations.)*
 
-## Key Highlights
+---
 
-- **End-to-End Workflow:** From raw FASTQ files through quality control, alignment/quantification, statistical modeling, to functional enrichment and literature-based biological validation.
-- **Reproducibility:** Version-controlled dependencies via Conda/Docker and standardized pipeline execution with Nextflow (`nf-core/rnaseq`).
-- **Statistical Rigor:** Paired experimental design modeling in `DESeq2` to control for inter-individual patient variability, followed by False Discovery Rate (FDR) control and independent filtering.
-- **Functional Context:** Over-representation analysis (ORA) and Gene Set Enrichment Analysis (GSEA) to contextualize differential expression within established molecular pathways (GO, KEGG, Reactome).
+## Key Results Summary
+
+- **Dataset:** 4 paired patients (8 paired-end Illumina `HiSeq X Ten` samples: 4 Tumor vs. 4 Adjacent Normal) curated from `GSE140343` (`data/metadata/samplesheet.csv`).
+- **Alignment & Quantification (`RNA STAR` + `featureCounts` on `hg38`):** `86.98%`–`92.47%` uniquely mapped reads and `24.9M`–`38.6M` assigned fragments per sample.
+- **Sample QC:** PCA (`PC1 = 51%` variance) cleanly separates Normal vs. Tumor with **no technical batch effect** between cloud processing batches.
+- **Differential Expression (`DESeq2`, `~ patient_id + condition`, `padj < 0.05` & `|log2FC| >= 1`):**
+  - **3,483 significant DEGs** (**1,394 up-regulated**, **2,089 down-regulated** in Tumor).
+  - **Activated in Tumor:** Proliferation and mitotic cell cycle (`MKI67`, `TOP2A`, `PLK1`, `TPX2`, `CENPF`), DNA replication/repair (*Homologous recombination*, *Base excision repair*), and ECM remodeling (`MMP13`, `COL11A1`, `SPP1`).
+  - **Suppressed in Tumor:** Alveolar surfactant markers (`SFTPC` `log2FC = -10.71`, `SFTPA1`), lung tumor suppressors (`TCF21`), and normal vascular/smooth-muscle signatures (`CLEC3B`, `FHL1`, `DES`), while LUAD lineage factor `NKX2-1` remains unchanged (`padj = 0.74`).
+  - **Testable Hypotheses:** Strongly dysregulated but less-characterized candidates such as `FRMD5` (`+6.78`), `REEP6` (`+3.35`), and `MAMDC2` (`-4.75`).
+
+---
+
+## Key Visualizations
+
+### Sample Quality Control (PCA)
+![Sample QC PCA](figures/01_pca_qc.png)
+
+### Differential Expression (Volcano Plot & Top 40 DEGs Heatmap)
+![Volcano Plot](figures/07_volcano_plot.png)
+![Top 40 DEGs Heatmap](figures/08_top_degs_heatmap.png)
+
+### Functional Enrichment (GO Biological Process & GSEA KEGG)
+![GO BP ORA](figures/05_go_bp_ora_dotplot.png)
+![GSEA KEGG](figures/06_gsea_kegg_dotplot.png)
 
 ---
 
@@ -19,61 +41,59 @@ A reproducible, end-to-end bioinformatics portfolio project investigating transc
 
 ```text
 .
-├── .gitignore               # Ignores large raw/intermediate files and temporary artifacts
-├── README.md                # Project overview, setup, and instructions
-├── environment.yml          # Conda environment definition for reproducibility
+├── .gitignore               # Ignores raw FASTQs/BAMs, credentials (.env), and local caches
+├── README.md                # Project overview, results, and reproduction instructions
+├── environment.yml          # Conda environment specification
 ├── data/
-│   ├── raw/                 # Raw FASTQ files downloaded from SRA/GEO (untracked)
-│   ├── metadata/            # Curated sample sheet and experimental covariates (tracked)
-│   └── reference/           # Reference genome and annotation files (untracked)
+│   └── metadata/            # Curated samplesheet.csv and SRA Run Table (SraRunTable.csv)
+├── figures/                 # High-resolution QC, DE, and enrichment plots (.png)
+├── reports/
+│   └── report.qmd           # Full reproducible Quarto report with open-access references
 ├── results/
-│   ├── 01_fastqc/           # Initial and post-trimming FastQC/MultiQC reports
-│   ├── 02_trimmed/          # Cleaned/filtered FASTQ files (untracked)
-│   ├── 03_quant/            # Gene/transcript count matrices from nf-core/rnaseq
-│   └── 04_de_analysis/      # DESeq2 statistical results, normalized counts, and gene lists
-├── figures/                 # High-resolution figures (PCA, Volcano plots, Heatmaps)
-├── scripts/
-│   ├── galaxy/              # Remote Galaxy orchestration via BioBlend API (.py + utils.py)
-│   ├── local_cli/           # Reference bash/Nextflow scripts for local/HPC execution (.sh)
-│   └── r_analysis/          # Exploratory QC, DESeq2 modeling, and enrichment (.R)
-└── reports/
-    └── report.qmd           # Complete analytical report in Quarto/R Markdown
+│   ├── 01_fastqc/           # MultiQC reports (raw & post-fastp)
+│   ├── 03_quant/            # Merged count matrix (counts_matrix.tsv), STAR logs & summaries
+│   ├── 04_de_analysis/      # DESeq2 results (all/significant), normalized counts & RDS object
+│   └── 05_enrichment/       # GO BP and KEGG (ORA & GSEA) result tables
+└── scripts/
+    ├── run_analysis.R       # Single-command runner for all R analyses and plots
+    ├── galaxy/              # BioBlend API automation scripts for cloud preprocessing (Galaxy)
+    ├── local_cli/           # Reference bash/Nextflow scripts for local/HPC execution
+    └── r_analysis/          # Modular R scripts (QC/DESeq2, enrichment, visualizations)
 ```
 
 ---
 
-## Workflow Overview
+## Reproduce Everything with One Command
 
-1. **Phase 0 & 2 — Data Acquisition & Metadata Curation:** Public bulk RNA-seq dataset selection (LUAD vs. adjacent normal) and systematic metadata extraction.
-2. **Phase 3 — Quality Control & Preprocessing:** Base-call quality assessment via FastQC/MultiQC and read filtering/adapter clipping via `fastp`.
-3. **Phase 4 — Alignment & Quantification:** Robust workflow orchestration using the `nf-core/rnaseq` pipeline (STAR + Salmon) against the human reference genome (GRCh38 / Ensembl).
-4. **Phase 5 & 6 — Exploratory QC & Differential Expression:** Unsupervised clustering and PCA for batch/outlier detection; negative binomial generalized linear model fitting using `DESeq2`.
-5. **Phase 7 & 9 — Functional Enrichment & Biological Validation:** Pathway analysis (GO Biological Process, KEGG) and literature benchmark against established LUAD hallmarks (e.g., TCGA landmarks).
-
----
-
-## Setup & Getting Started
-
-### Prerequisites
-
-- [Conda](https://docs.conda.io/en/latest/) or [Mamba](https://mamba.readthedocs.io/en/latest/)
-- [Docker](https://www.docker.com/) or [Singularity](https://sylabs.io/singularity/) (for running Nextflow pipelines)
-- [Nextflow](https://www.nextflow.io/) (>= 22.10.0)
-
-### Environment Installation
+### Downstream Statistical Analysis, Enrichment & Figures (from count matrix)
+Requires R (`>= 4.3`) with `DESeq2`, `apeglm`, `org.Hs.eg.db`, `clusterProfiler`, `enrichplot`, `ggplot2`, `pheatmap`, `RColorBrewer`, and `patchwork`:
 
 ```bash
-# Clone the repository
-git clone https://github.com/PedroA35/rna-seq-differental-expression.git
-cd rna-seq-differental-expression
-
-# Create and activate the conda environment
-conda env create -f environment.yml
-conda activate rnaseq-luad
+Rscript scripts/run_analysis.R
 ```
+
+To render the full HTML report ([reports/report.qmd](reports/report.qmd)):
+```bash
+quarto render reports/report.qmd
+```
+*(Or open `reports/report.qmd` in RStudio and click **Render**.)*
+
+### Upstream Cloud Preprocessing (FASTQ → Count Matrix via Galaxy API)
+Raw FASTQ trimming (`fastp`) and `hg38` alignment (`RNA STAR` + `featureCounts`) were automated via `usegalaxy.org` using `bioblend` (`pip install bioblend`):
+```bash
+export GALAXY_API_KEY="your_galaxy_api_key"
+python scripts/galaxy/00_galaxy_import.py --reset-history --patients Patient1 Patient2
+python scripts/galaxy/01_galaxy_qc.py
+python scripts/galaxy/01_galaxy_fastp.py
+python scripts/galaxy/02_galaxy_align_quant.py --batch batch1
+```
+*(Repeat for `--patients Patient3 Patient4 --batch batch2`, then merge into `results/03_quant/counts_matrix.tsv`.)*
 
 ---
 
-## Author
+## Open-Access References
+- **TCGA Research Network (2014).** *Comprehensive molecular profiling of lung adenocarcinoma.* Nature, 511, 543–550. [doi:10.1038/nature13385](https://doi.org/10.1038/nature13385) (`PMC4231481`)
+- **Xu, J.-Y. et al. (2020).** *Integrative Proteomic Characterization of Human Lung Adenocarcinoma.* Cell, 182(1), 245–261. [doi:10.1016/j.cell.2020.05.043](https://doi.org/10.1016/j.cell.2020.05.043) (`PMID: 32649877`)
 
-- **Pedro Afonso**, Faculdade de Ciências da Universidade do Porto (FCUP)
+## Author
+- **Pedro A.** — Bioinformatics Student, Faculty of Sciences of the University of Porto (FCUP)
