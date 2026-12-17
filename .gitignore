@@ -30,3 +30,6 @@ Thumbs.db
 # Credenciais / variáveis de ambiente locais
 .env
 *.env
+
+# Graphify output
+graphify-out/

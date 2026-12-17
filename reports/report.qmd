@@ -1,0 +1,116 @@
+---
+title: "Differential Gene Expression Analysis of Lung Adenocarcinoma (LUAD)"
+subtitle: "End-to-End Bulk RNA-seq Workflow on Paired Tumor and Adjacent Normal Lung Tissue (GSE140343)"
+author: "Pedro A."
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    theme: cosmo
+    code-fold: true
+    self-contained: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+## 1. Biological Problem & Question
+
+Lung adenocarcinoma (LUAD) is the most common histological subtype of non-small cell lung cancer (NSCLC) and remains a leading cause of cancer mortality worldwide. Bulk RNA-sequencing measures steady-state transcript abundance across thousands of genes simultaneously, enabling a systems-level view of how malignant transformation alters cellular programs compared to matched non-tumoral lung epithelium.
+
+> **Biological Question:** *What are the key transcriptional changes and molecular pathways that distinguish lung adenocarcinoma (LUAD) from paired adjacent normal lung tissue, and to what extent do they recapitulate established hallmarks of epithelial tumorigenesis?*
+
+*Important methodological note:* Differential expression from bulk RNA-seq identifies **transcriptional associations and candidate hypotheses** — it does not by itself establish primary driver mutations or causal mechanisms.
+
+---
+
+## 2. Dataset & Experimental Design
+
+Public paired-end Illumina (`HiSeq X Ten`) bulk RNA-seq data were retrieved from NCBI GEO/SRA under accession **GSE140343** (BioProject `PRJNA589320`, SRA Study `SRP229747`).
+
+To maintain a balanced, paired design while keeping cloud compute reproducible and modular, **4 patient pairs (8 samples total)** were selected from `data/metadata/samplesheet.csv`:
+
+| Sample ID | SRA Run | GEO Accession | Patient | Condition | Age |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| `Patient1_Normal` | `SRR11357867` | `GSM4423295` | Patient 1 | Normal | 73 |
+| `Patient1_Tumor` | `SRR10440857` | `GSM4159498` | Patient 1 | Tumor | 73 |
+| `Patient2_Normal` | `SRR11357868` | `GSM4423296` | Patient 2 | Normal | 55 |
+| `Patient2_Tumor` | `SRR10440859` | `GSM4159499` | Patient 2 | Tumor | 55 |
+| `Patient3_Normal` | `SRR11357869` | `GSM4423297` | Patient 3 | Normal | 56 |
+| `Patient3_Tumor` | `SRR10440860` | `GSM4159500` | Patient 3 | Tumor | 56 |
+| `Patient4_Normal` | `SRR11357870` | `GSM4423298` | Patient 4 | Normal | 57 |
+| `Patient4_Tumor` | `SRR10440861` | `GSM4159501` | Patient 4 | Tumor | 57 |
+
+---
+
+## 3. Methods & Reproducible Pipeline
+
+1. **Read Quality Control & Trimming (`scripts/galaxy/`):**
+   - Raw reads were imported directly from SRA into Galaxy (`usegalaxy.org`) via the BioBlend API (`00_galaxy_import.py`) in two uniform batches (`Patient1–2` and `Patient3–4`).
+   - Base quality, GC content, and adapter presence were assessed using **FastQC** and aggregated via **MultiQC** (`01_galaxy_qc.py`).
+   - Adapter clipping and quality trimming (`Phred >= 20`, minimum length `36 bp`) were performed with **fastp** (`01_galaxy_fastp.py`).
+2. **Alignment & Quantification (`02_galaxy_align_quant.py`):**
+   - Trimmed paired-end reads were aligned against the human reference genome (`hg38`) using **RNA STAR** (`2.7.11b+galaxy1`).
+   - Gene-level fragment counts (`PE_fragments`) were quantified with **featureCounts** (`2.1.1+galaxy4`) using `hg38` RefSeq annotation.
+3. **Sample QC & Differential Expression (`scripts/r_analysis/03_qc_and_deseq2.R`):**
+   - Low-count genes (`rowSums(counts) < 10`) were filtered out.
+   - Sample clustering and PCA were performed on blind Variance Stabilizing Transformed (`vst(..., blind = TRUE)`) counts to inspect biological separation and potential batch effects.
+   - Differential expression was modeled in **DESeq2** using a **paired design** (`~ patient_id + condition`) with median-of-ratios normalization and `apeglm` log2 fold change shrinkage.
+   - Significance thresholds: `padj < 0.05` (Benjamini–Hochberg FDR) and `|log2FoldChange| >= 1`.
+4. **Functional Enrichment (`scripts/r_analysis/04_enrichment.R`):**
+   - **ORA** (`enrichGO` BP, `enrichKEGG`) was run separately on up- and down-regulated genes against the **expressed gene universe** (all genes tested by DESeq2).
+   - **GSEA** (`gseGO` BP, `gseKEGG`) was run threshold-free on all tested genes ranked by shrunk `log2FoldChange`.
+
+---
+
+## 4. Results
+
+### 4.1 Alignment & Quantification Summary
+All 8 samples achieved high unique mapping rates (`86.98%`–`92.47%`) and `24.9M`–`38.6M` assigned fragments:
+
+| Sample ID | STAR Uniquely Mapped | featureCounts Assigned Fragments |
+| :--- | :---: | :---: |
+| `Patient1_Tumor` | 89.32% | 26,780,604 |
+| `Patient2_Tumor` | 89.50% | 25,152,972 |
+| `Patient3_Tumor` | 90.72% | 28,716,120 |
+| `Patient4_Tumor` | 86.98% | 24,905,374 |
+| `Patient1_Normal` | 92.47% | 38,609,688 |
+| `Patient2_Normal` | 90.92% | 36,763,185 |
+| `Patient3_Normal` | 91.92% | 27,120,780 |
+| `Patient4_Normal` | 90.89% | 30,567,959 |
+
+### 4.2 Sample-Level QC (PCA & Sample Distances)
+Principal Component Analysis clearly separates **Normal** and **Tumor** samples along **PC1 (51% variance)**. Importantly, samples processed in `batch1` and `batch2` intermix within each biological condition, confirming **no technical batch effect** from two-batch cloud processing. **PC2 (18% variance)** reflects expected inter-tumoral heterogeneity (notably `Patient1_Tumor`), while normal lung samples cluster tightly together.
+
+![Sample PCA (VST-transformed counts)](../figures/01_pca_qc.png)
+
+![Sample-to-Sample Euclidean Distances](../figures/02_sample_distance_heatmap.png)
+
+### 4.3 Differential Gene Expression (`DESeq2`)
+Out of the filtered transcriptome, **3,483 genes** were significantly differentially expressed (`padj < 0.05` & `|log2FC| >= 1`):
+- **1,394 up-regulated** in Tumor (e.g., `MKI67`, `MMP13`, `CENPF`, `TPX2`, `CEP55`, `SPP1`, `CDH3`)
+- **2,089 down-regulated** in Tumor (e.g., `DES`, `TCF21`, `FHL1`, `CLEC3B`, `RGCC`, `SLC6A4`)
+
+![Volcano Plot — LUAD Tumor vs. Adjacent Normal](../figures/07_volcano_plot.png)
+
+![Top 40 Differentially Expressed Genes (VST Z-score)](../figures/08_top_degs_heatmap.png)
+
+### 4.4 Functional Enrichment (ORA & GSEA)
+Both threshold-based ORA and threshold-free GSEA converge on two opposing biological programs:
+- **Activated in Tumor:** Mitotic cell cycle progression (`chromosome segregation`, `nuclear division`, KEGG `Cell cycle` NES = +2.48) and DNA replication/repair (`Homologous recombination` NES = +2.25, `DNA replication`, `Base excision repair`, `p53 signaling pathway`), consistent with rapid proliferation and replication stress.
+- **Suppressed in Tumor (enriched in Normal Lung):** Vascular smooth muscle and endothelial programs (`vascular process in circulatory system`, `endothelial cell migration`, KEGG `Vascular smooth muscle contraction`, `Calcium signaling`, `cGMP-PKG signaling`), reflecting loss of normal alveolar-capillary architecture as tumor mass expands.
+
+![GO Biological Process ORA (Up vs. Down)](../figures/05_go_bp_ora_dotplot.png)
+
+![GSEA KEGG Pathways (Activated vs. Suppressed)](../figures/06_gsea_kegg_dotplot.png)
+
+---
+
+## 5. Limitations & Critical Considerations
+
+1. **Sample Size ($n = 4$ pairs):** Although paired modeling controls for inter-patient baseline differences, 4 donors do not capture the full mutational and molecular diversity of LUAD (e.g., *EGFR* vs. *KRAS* vs. *ALK* subtypes).
+2. **Bulk RNA-seq Cell-Type Mixing:** Bulk counts average gene expression across tumor cells, fibroblasts, endothelial cells, and immune infiltrates. Apparent down-regulation of vascular/muscle genes partly reflects **changes in tissue composition** rather than transcriptional repression within a single cell type.
+3. **Pathway Redundancy & Spurious Labels:** GO terms share overlapping gene sets (e.g., multiple mitotic terms), and KEGG disease labels (such as *Dilated cardiomyopathy*) appear because vascular smooth muscle genes overlap with cardiac muscle gene sets.
+4. **Hypothesis Generation:** Observed expression changes require orthogonal validation (e.g., larger cohorts like TCGA-LUAD, protein-level IHC, or functional assays) before inferring causal roles.
