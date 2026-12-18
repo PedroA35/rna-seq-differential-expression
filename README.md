@@ -66,14 +66,24 @@ A reproducible, end-to-end bioinformatics portfolio project investigating transc
 
 ## Reproduce Everything with One Command
 
-### Downstream Statistical Analysis, Enrichment & Figures (from count matrix)
-Requires R (`>= 4.3`) with `DESeq2`, `apeglm`, `org.Hs.eg.db`, `clusterProfiler`, `enrichplot`, `ggplot2`, `pheatmap`, `RColorBrewer`, and `patchwork`:
+### Option A — Docker Container (Zero manual R/Quarto setup, recommended for non-technical users)
+Everything (R, Bioconductor packages, and Quarto) is pre-packaged in the [Dockerfile](Dockerfile):
+```bash
+docker build -t luad-rnaseq .
+docker run --rm -v "${PWD}:/project" luad-rnaseq
+```
 
+### Option B — Local R Installation (Windows / Linux / macOS)
+On **Windows**, simply double-click `run.bat` or run it from the terminal (automatically locates `Rscript.exe` without full paths):
+```bat
+run.bat
+```
+On **Linux / macOS** (or Windows if `Rscript` is in `PATH`):
 ```bash
 Rscript scripts/run_analysis.R
 ```
 
-To render the full HTML report ([reports/report.qmd](reports/report.qmd)):
+To render the full HTML report ([reports/report.qmd](reports/report.qmd)) manually if Quarto is not on `PATH`:
 ```bash
 quarto render reports/report.qmd
 ```
