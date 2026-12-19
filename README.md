@@ -2,6 +2,11 @@
 
 A reproducible, end-to-end bioinformatics portfolio project investigating transcriptional alterations between **lung adenocarcinoma (LUAD)** and **paired adjacent normal lung tissue** using public bulk RNA-seq data (**GSE140343** / `SRP229747`).
 
+**Tech Stack:**
+- **Python (`bioblend`)**: Automated upstream cloud orchestration on Galaxy (`usegalaxy.org`), SRA data import, QC (`FastQC`, `fastp`, `MultiQC`), `hg38` alignment/quantification (`RNA STAR` + `featureCounts`), and count-matrix merging.
+- **R & Quarto (`DESeq2`, `clusterProfiler`, `ggplot2`)**: Exploratory sample QC (PCA, clustering), paired differential expression modeling, GO/KEGG enrichment (ORA & GSEA), publication-ready plots, and automated HTML reporting.
+- **Reproducibility**: Containerized downstream execution via **Docker** (`Dockerfile`), Conda (`environment.yml`), and Windows one-click launcher (`run.bat`).
+
 ## Biological Question
 > *What are the key transcriptional changes and molecular pathways that drive the transition from normal lung epithelium to adenocarcinoma, and to what extent do they recapitulate established hallmarks of epithelial tumorigenesis?*
 
@@ -42,8 +47,10 @@ A reproducible, end-to-end bioinformatics portfolio project investigating transc
 ```text
 .
 ├── .gitignore               # Ignores raw FASTQs/BAMs, credentials (.env), and local caches
+├── Dockerfile               # Self-contained R, Bioconductor, and Quarto runtime
 ├── README.md                # Project overview, results, and reproduction instructions
-├── environment.yml          # Conda environment specification
+├── environment.yml          # Conda environment specification (Python + R + Quarto)
+├── run.bat                  # Windows one-click launcher for R analysis
 ├── data/
 │   └── metadata/            # Curated samplesheet.csv and SRA Run Table (SraRunTable.csv)
 ├── figures/                 # High-resolution QC, DE, and enrichment plots (.png)
