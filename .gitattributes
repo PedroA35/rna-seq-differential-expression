@@ -1,0 +1,10 @@
+# Ensure GitHub Linguist recognizes R and Quarto (.qmd) properly
+*.R linguist-detectable=true
+*.r linguist-detectable=true
+*.qmd linguist-language=R linguist-detectable=true
+*.py linguist-detectable=true
+
+# Exclude generated reports, results, and metadata from language statistics
+*.html linguist-generated=true
+results/** linguist-vendored
+data/** linguist-vendored
